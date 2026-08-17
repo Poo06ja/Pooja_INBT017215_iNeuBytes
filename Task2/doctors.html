@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Find a Doctor — MediBook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<div id="headerMount"></div>
+
+<main class="section" style="padding-top:40px;">
+  <div class="container">
+    <p class="eyebrow">Doctor listings</p>
+    <h1 style="font-size:clamp(1.8rem,3vw,2.4rem);">Find a doctor</h1>
+    <p style="max-width:560px;">Search by name or filter by department to see availability, experience and consultation fees.</p>
+
+    <div class="toolbar">
+      <div class="search-row">
+        <input type="text" id="searchInput" class="search-input" placeholder="Search doctors by name (e.g. Dr. Rao)" />
+      </div>
+      <div class="filter-row" id="deptFilters"></div>
+    </div>
+
+    <p class="result-count" id="resultCount"></p>
+    <div class="doctor-grid" id="doctorGrid"></div>
+  </div>
+</main>
+
+<div id="footerMount"></div>
+
+<script src="js/doctors-data.js"></script>
+<script src="js/app.js"></script>
+<script src="js/doctors.js"></script>
+</body>
+</html>

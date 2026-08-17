@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MediBook — Book a doctor, not a headache</title>
+<meta name="description" content="Browse doctors by department, compare availability and book an appointment in minutes." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<div id="headerMount"></div>
+
+<main>
+  <section class="hero">
+    <div class="container hero-inner">
+      <div>
+        <p class="eyebrow">Doctor appointment booking</p>
+        <h1>Book time with a doctor who actually <span>has</span> time for you.</h1>
+        <p>Search across departments, compare experience and fees, and reserve a slot that fits your day — no phone queue required.</p>
+
+        <svg class="pulse-line" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 30 H140 L160 8 L180 52 L200 30 H260 L275 16 L290 44 L305 30 H400" />
+        </svg>
+
+        <div class="hero-actions">
+          <a href="doctors.html" class="btn btn-primary">Find a doctor</a>
+          <a href="summary.html" class="btn btn-ghost">View my appointments</a>
+        </div>
+      </div>
+
+      <div class="hero-panel" id="heroPreview">
+        <!-- filled by home.js with a few upcoming doctor slots -->
+      </div>
+    </div>
+  </section>
+
+  <section class="container stats">
+    <div class="stat-card"><span class="stat-num" id="statDoctors">0</span><span class="stat-label">Doctors on MediBook</span></div>
+    <div class="stat-card"><span class="stat-num" id="statDepts">0</span><span class="stat-label">Departments covered</span></div>
+    <div class="stat-card"><span class="stat-num">4.7★</span><span class="stat-label">Average doctor rating</span></div>
+    <div class="stat-card"><span class="stat-num">&lt;3 min</span><span class="stat-label">Average booking time</span></div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">How it works</p>
+          <h2>Three steps, no waiting room small talk</h2>
+        </div>
+      </div>
+      <div class="steps">
+        <div class="step-card">
+          <span class="step-num">1</span>
+          <h3>Search &amp; filter</h3>
+          <p>Look up a doctor by name or narrow the list down to the department you need.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">2</span>
+          <h3>Pick a slot</h3>
+          <p>Every profile shows real availability, consultation fee and experience up front.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">3</span>
+          <h3>Confirm your visit</h3>
+          <p>Fill in your details once and get an instant confirmation you can look back on anytime.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Browse by department</p>
+          <h2>Find the right specialist</h2>
+        </div>
+        <a href="doctors.html" class="btn btn-ghost">See all doctors</a>
+      </div>
+      <div class="dept-grid" id="deptGrid">
+        <!-- filled by home.js -->
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="footerMount"></div>
+
+<script src="js/doctors-data.js"></script>
+<script src="js/app.js"></script>
+<script src="js/home.js"></script>
+</body>
+</html>

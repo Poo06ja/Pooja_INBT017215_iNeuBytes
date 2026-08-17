@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Book an Appointment — MediBook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<div id="headerMount"></div>
+
+<main class="section" style="padding-top:40px;">
+  <div class="container" style="max-width:820px;">
+    <p class="breadcrumb" id="breadcrumb"></p>
+    <p class="eyebrow">Appointment booking form</p>
+    <h1 style="font-size:clamp(1.8rem,3vw,2.4rem);">Book your appointment</h1>
+    <p>Fill in your details, choose a doctor, date and time slot to confirm your visit.</p>
+
+    <form class="form-card" id="bookingForm" novalidate>
+      <h3>Patient details</h3>
+      <div class="form-grid">
+        <div class="form-field" id="field-name">
+          <label for="patientName">Full name</label>
+          <input type="text" id="patientName" placeholder="e.g. Rohan Verma" />
+          <span class="form-error">Please enter the patient's full name.</span>
+        </div>
+        <div class="form-field" id="field-age">
+          <label for="patientAge">Age</label>
+          <input type="number" id="patientAge" min="0" max="120" placeholder="e.g. 32" />
+          <span class="form-error">Enter a valid age between 0 and 120.</span>
+        </div>
+        <div class="form-field" id="field-gender">
+          <label for="patientGender">Gender</label>
+          <select id="patientGender">
+            <option value="">Select</option>
+            <option>Female</option>
+            <option>Male</option>
+            <option>Other</option>
+            <option>Prefer not to say</option>
+          </select>
+          <span class="form-error">Please select a gender.</span>
+        </div>
+        <div class="form-field" id="field-phone">
+          <label for="patientPhone">Phone number</label>
+          <input type="tel" id="patientPhone" placeholder="10-digit mobile number" />
+          <span class="form-error">Enter a valid 10-digit phone number.</span>
+        </div>
+        <div class="form-field full" id="field-email">
+          <label for="patientEmail">Email address</label>
+          <input type="email" id="patientEmail" placeholder="you@example.com" />
+          <span class="form-error">Enter a valid email address.</span>
+        </div>
+        <div class="form-field full">
+          <label for="patientNotes">Reason for visit <span style="font-weight:400; color:var(--ink-faint);">(optional)</span></label>
+          <textarea id="patientNotes" rows="3" placeholder="Briefly describe your symptoms or reason for the visit"></textarea>
+        </div>
+      </div>
+
+      <hr class="section-divider" />
+
+      <h3>Select doctor</h3>
+      <div class="form-field" id="field-doctor">
+        <label for="doctorSelect">Doctor</label>
+        <select id="doctorSelect"></select>
+        <span class="form-error">Please select a doctor.</span>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-field" id="field-date">
+          <label for="appointmentDate">Preferred date</label>
+          <input type="date" id="appointmentDate" />
+          <span class="form-error">Please choose a valid date (today or later).</span>
+        </div>
+        <div class="form-field" id="field-slot">
+          <label>Available time slots</label>
+          <div class="filter-row" id="slotOptions"></div>
+          <span class="form-error">Please pick a time slot.</span>
+        </div>
+      </div>
+
+      <div class="summary-box" id="feeSummary" style="display:none;"></div>
+
+      <hr class="section-divider" />
+
+      <button type="submit" class="btn btn-primary btn-block">Confirm appointment</button>
+    </form>
+  </div>
+</main>
+
+<div id="footerMount"></div>
+
+<script src="js/doctors-data.js"></script>
+<script src="js/app.js"></script>
+<script src="js/booking.js"></script>
+</body>
+</html>
