@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Profile — MediFlow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app-shell" class="app-shell"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    (async function () {
+      await seedIfEmpty();
+      const user = Auth.requireRole(["patient", "doctor", "admin"]);
+      if (!user) return;
+      renderShell(user, "profile.html", "My profile", "Update your details and password.");
+
+      const content = document.getElementById("page-content");
+      const departments = Departments.all();
+
+      content.innerHTML = `
+        <div class="grid grid-2" style="align-items:start;">
+          <div class="card">
+            <div class="flex-between" style="margin-bottom:18px;">
+              <div style="display:flex;gap:14px;align-items:center;">
+                <div class="avatar-lg">${initials(user.name)}</div>
+                <div>
+                  <h3 class="mb-0">${user.name}</h3>
+                  <span class="badge badge-role">${user.role}</span>
+                </div>
+              </div>
+            </div>
+            <div class="form-success" id="ok"></div>
+            <form id="profileForm">
+              <div class="field"><label>Full name</label><input id="pName" value="${user.name}" required /></div>
+              <div class="field"><label>Email</label><input value="${user.email}" disabled /></div>
+              <div class="field"><label>Phone</label><input id="pPhone" value="${user.phone || ""}" /></div>
+              ${user.role === "doctor" ? `
+              <div class="field"><label>Department</label>
+                <select id="pDept">${departments.map((d) => `<option value="${d.id}" ${d.id===user.departmentId?"selected":""}>${d.name}</option>`).join("")}</select>
+              </div>` : ""}
+              <button class="btn btn-primary" type="submit">Save changes</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h4>Change password</h4>
+            <div class="form-error" id="pwErr"></div>
+            <div class="form-success" id="pwOk"></div>
+            <form id="pwForm">
+              <div class="field"><label>Current password</label><input type="password" id="curPw" required /></div>
+              <div class="field"><label>New password</label><input type="password" id="newPw" required minlength="6" /></div>
+              <button class="btn btn-outline" type="submit">Update password</button>
+            </form>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("profileForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        user.name = document.getElementById("pName").value.trim();
+        user.phone = document.getElementById("pPhone").value.trim();
+        const deptSel = document.getElementById("pDept");
+        if (deptSel) user.departmentId = deptSel.value;
+        Users.save(user);
+        const ok = document.getElementById("ok");
+        ok.textContent = "Profile updated.";
+        ok.style.display = "block";
+        setTimeout(() => (ok.style.display = "none"), 2500);
+      });
+
+      document.getElementById("pwForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const errBox = document.getElementById("pwErr");
+        const okBox = document.getElementById("pwOk");
+        errBox.style.display = "none"; okBox.style.display = "none";
+        const cur = document.getElementById("curPw").value;
+        const next = document.getElementById("newPw").value;
+        const curHash = await hashPassword(cur, user.salt);
+        if (curHash !== user.passwordHash) {
+          errBox.textContent = "Current password is incorrect.";
+          errBox.style.display = "block";
+          return;
+        }
+        user.passwordHash = await hashPassword(next, user.salt);
+        Users.save(user);
+        okBox.textContent = "Password updated.";
+        okBox.style.display = "block";
+        e.target.reset();
+      });
+    })();
+  </script>
+</body>
+</html>

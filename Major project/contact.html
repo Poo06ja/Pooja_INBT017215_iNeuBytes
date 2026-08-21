@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Contact — MediFlow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="topnav">
+      <div class="brand"><span class="dot"></span>MediFlow</div>
+      <nav class="nav-links" id="navArea">
+        <a href="index.html">Home</a>
+        <a href="login.html" class="btn btn-outline btn-sm">Log in</a>
+      </nav>
+    </header>
+
+    <section style="padding:36px 0 60px;max-width:640px;">
+      <span class="section-label">Help & Support</span>
+      <h1 style="font-size:2.2rem;">Talk to the clinic team</h1>
+      <p>Questions about an appointment, your account, or the platform itself? Send a note and
+        we'll get back to you — or reach us directly using the details below.</p>
+
+      <div class="form-success" id="ok" style="display:none;"></div>
+      <form id="contactForm" class="card" style="margin-top:20px;">
+        <div class="field"><label>Name</label><input id="cName" required /></div>
+        <div class="field"><label>Email</label><input type="email" id="cEmail" required /></div>
+        <div class="field"><label>Message</label><textarea id="cMsg" rows="4" required></textarea></div>
+        <button class="btn btn-primary" type="submit">Send message</button>
+      </form>
+
+      <div class="grid grid-2" style="margin-top:26px;">
+        <div class="card card-tight"><b>Front desk</b><p class="mb-0">Mon–Sat, 8am–8pm<br/>+91 80 4567 8899</p></div>
+        <div class="card card-tight"><b>Email</b><p class="mb-0">support@mediflow.test<br/>Response within 1 business day</p></div>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <span>© 2026 MediFlow — a healthcare management system built for iNeuBytes Internship.</span>
+      <span><a href="index.html">Home</a> · <a href="login.html">Log in</a></span>
+    </footer>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script>
+    // If logged in, swap the nav for a "back to dashboard" link.
+    (async function () {
+      await seedIfEmpty();
+      const u = Session.currentUser();
+      if (u) {
+        document.getElementById("navArea").innerHTML =
+          `<a href="${u.role}-dashboard.html">← Back to dashboard</a>`;
+      }
+    })();
+
+    document.getElementById("contactForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const ok = document.getElementById("ok");
+      ok.textContent = "Thanks — your message has been sent. Our team will follow up by email.";
+      ok.style.display = "block";
+      e.target.reset();
+    });
+  </script>
+</body>
+</html>

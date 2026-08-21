@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Doctor Dashboard — MediFlow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app-shell" class="app-shell"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    (async function () {
+      await seedIfEmpty();
+      const user = Auth.requireRole(["doctor"]);
+      if (!user) return;
+      renderShell(user, "doctor-dashboard.html", "Good to see you, Dr. " + user.name.split(" ").slice(-1)[0], Departments.byId(user.departmentId)?.name || "");
+
+      const appts = Appointments.forDoctor(user.id);
+      const today = new Date().toISOString().slice(0, 10);
+      const todays = appts.filter((a) => a.date === today && a.status !== "cancelled");
+      const pending = appts.filter((a) => a.status === "pending");
+      const uniquePatients = new Set(appts.map((a) => a.patientId)).size;
+
+      const content = document.getElementById("page-content");
+      content.innerHTML = `
+        <div class="grid grid-4">
+          <div class="card stat-card"><div class="num">${todays.length}</div><div class="label">Today's appointments</div></div>
+          <div class="card stat-card"><div class="num">${pending.length}</div><div class="label">Awaiting confirmation</div></div>
+          <div class="card stat-card"><div class="num">${uniquePatients}</div><div class="label">Patients seen</div></div>
+          <div class="card stat-card"><div class="num">${appts.filter(a=>a.status==="completed").length}</div><div class="label">Completed</div></div>
+        </div>
+
+        <div class="section-title"><h3>Today's schedule</h3></div>
+        <div id="todayList"></div>
+
+        <div class="section-title">
+          <h3>All appointments</h3>
+          <a href="appointments.html" class="btn btn-outline btn-sm">Manage all</a>
+        </div>
+        <div class="table-wrap card" id="allTable"></div>
+      `;
+
+      document.getElementById("todayList").innerHTML = todays.length ? `
+        <div class="grid grid-2">
+          ${todays.sort((a,b)=>a.time.localeCompare(b.time)).map((a) => `
+          <div class="card card-tight">
+            <div class="flex-between">
+              <b>${Users.byId(a.patientId)?.name || "Patient"}</b>
+              ${statusBadge(a.status)}
+            </div>
+            <div class="text-faint" style="margin-top:4px;">${a.time} — ${a.reason}</div>
+          </div>`).join("")}
+        </div>` : `<div class="empty-state"><div class="glyph">☕</div>No appointments scheduled for today.</div>`;
+
+      const recent = appts.slice(0, 6);
+      document.getElementById("allTable").innerHTML = recent.length ? `
+        <table>
+          <thead><tr><th>Patient</th><th>Date</th><th>Reason</th><th>Status</th></tr></thead>
+          <tbody>
+            ${recent.map((a) => `
+              <tr>
+                <td>${Users.byId(a.patientId)?.name || "—"}</td>
+                <td>${a.date} · ${a.time}</td>
+                <td>${a.reason}</td>
+                <td>${statusBadge(a.status)}</td>
+              </tr>`).join("")}
+          </tbody>
+        </table>` : `<div class="empty-state"><div class="glyph">🗒️</div>No appointments yet.</div>`;
+    })();
+  </script>
+</body>
+</html>

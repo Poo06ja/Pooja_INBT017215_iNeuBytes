@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Appointments — MediFlow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app-shell" class="app-shell"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    (async function () {
+      await seedIfEmpty();
+      const user = Auth.requireRole(["patient", "doctor", "admin"]);
+      if (!user) return;
+      renderShell(user, "appointments.html", "Appointments",
+        user.role === "patient" ? "Book, track and manage your visits." :
+        user.role === "doctor" ? "Review and update your appointments." :
+        "Every appointment across the clinic.");
+
+      const content = document.getElementById("page-content");
+
+      function getScopedAppointments() {
+        if (user.role === "patient") return Appointments.forPatient(user.id);
+        if (user.role === "doctor") return Appointments.forDoctor(user.id);
+        return Appointments.all().sort((a,b)=>b.date.localeCompare(a.date));
+      }
+
+      function renderPage() {
+        const appts = getScopedAppointments();
+        const departments = Departments.all();
+        const doctors = Users.doctors();
+
+        content.innerHTML = `
+          ${user.role === "patient" ? `
+          <div class="card" style="margin-bottom:24px;">
+            <h4>Book a new appointment</h4>
+            <form id="bookForm">
+              <div class="grid grid-2">
+                <div class="field">
+                  <label>Department</label>
+                  <select id="bDept" required>
+                    <option value="">Select department</option>
+                    ${departments.map((d) => `<option value="${d.id}">${d.name}</option>`).join("")}
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Doctor</label>
+                  <select id="bDoctor" required><option value="">Select department first</option></select>
+                </div>
+                <div class="field">
+                  <label>Date</label>
+                  <input type="date" id="bDate" required min="${new Date().toISOString().slice(0,10)}" />
+                </div>
+                <div class="field">
+                  <label>Time</label>
+                  <input type="time" id="bTime" required />
+                </div>
+              </div>
+              <div class="field">
+                <label>Reason for visit</label>
+                <textarea id="bReason" rows="2" required placeholder="Briefly describe your symptoms or reason"></textarea>
+              </div>
+              <button type="submit" class="btn btn-accent">Book appointment</button>
+            </form>
+          </div>` : ""}
+
+          <div class="filter-row">
+            <select id="fStatus">
+              <option value="">All statuses</option>
+              <option value="pending">Pending</option>
+              <option value="confirmed">Confirmed</option>
+              <option value="completed">Completed</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+            ${user.role === "admin" ? `<select id="fDept"><option value="">All departments</option>${departments.map(d=>`<option value="${d.id}">${d.name}</option>`).join("")}</select>` : ""}
+            <input type="text" id="fSearch" placeholder="Search by name or reason…" style="flex:1;min-width:180px;" />
+            ${user.role === "admin" ? `<button class="btn btn-outline btn-sm" id="expBtn">Export CSV</button>` : ""}
+          </div>
+
+          <div id="apptList"></div>
+        `;
+
+        if (user.role === "patient") {
+          const deptSel = document.getElementById("bDept");
+          const docSel = document.getElementById("bDoctor");
+          deptSel.addEventListener("change", () => {
+            const docs = doctors.filter((d) => d.departmentId === deptSel.value);
+            docSel.innerHTML = docs.length
+              ? docs.map((d) => `<option value="${d.id}">${d.name}</option>`).join("")
+              : `<option value="">No doctors in this department</option>`;
+          });
+          document.getElementById("bookForm").addEventListener("submit", (e) => {
+            e.preventDefault();
+            const appt = {
+              id: uid("apt"),
+              patientId: user.id,
+              doctorId: docSel.value,
+              departmentId: deptSel.value,
+              date: document.getElementById("bDate").value,
+              time: document.getElementById("bTime").value,
+              status: "pending",
+              reason: document.getElementById("bReason").value.trim(),
+              notes: "",
+              createdAt: Date.now(),
+            };
+            Appointments.save(appt);
+            Notifications.push(appt.doctorId, `New appointment request from ${user.name} on ${appt.date}.`);
+            toast("Appointment requested — you'll be notified once it's confirmed.");
+            e.target.reset();
+            renderPage();
+          });
+        }
+
+        document.getElementById("fStatus").addEventListener("change", applyFilters);
+        document.getElementById("fSearch").addEventListener("input", applyFilters);
+        const fDept = document.getElementById("fDept");
+        if (fDept) fDept.addEventListener("change", applyFilters);
+        const expBtn = document.getElementById("expBtn");
+        if (expBtn) expBtn.addEventListener("click", () => {
+          exportCSV("mediflow-appointments.csv", filteredList().map((a) => ({
+            patient: Users.byId(a.patientId)?.name || "", doctor: Users.byId(a.doctorId)?.name || "",
+            department: Departments.byId(a.departmentId)?.name || "", date: a.date, time: a.time,
+            status: a.status, reason: a.reason,
+          })));
+          toast("Report exported as CSV.");
+        });
+
+        function filteredList() {
+          const status = document.getElementById("fStatus").value;
+          const search = document.getElementById("fSearch").value.toLowerCase();
+          const deptVal = fDept ? fDept.value : "";
+          return appts.filter((a) => {
+            if (status && a.status !== status) return false;
+            if (deptVal && a.departmentId !== deptVal) return false;
+            const hay = [
+              Users.byId(a.patientId)?.name, Users.byId(a.doctorId)?.name, a.reason,
+            ].join(" ").toLowerCase();
+            if (search && !hay.includes(search)) return false;
+            return true;
+          });
+        }
+
+        function applyFilters() { renderList(filteredList()); }
+        renderList(appts);
+
+        function renderList(list) {
+          const listEl = document.getElementById("apptList");
+          if (!list.length) {
+            listEl.innerHTML = `<div class="empty-state"><div class="glyph">📭</div>No appointments match here yet.</div>`;
+            return;
+          }
+          listEl.innerHTML = list.map((a) => {
+            const doc = Users.byId(a.doctorId);
+            const pat = Users.byId(a.patientId);
+            const dep = Departments.byId(a.departmentId);
+            return `
+            <div class="card" style="margin-bottom:14px;">
+              <div class="flex-between">
+                <div>
+                  <h4 style="margin-bottom:2px;">
+                    ${user.role === "doctor" ? (pat?.name || "Patient") : (doc?.name || "Doctor")}
+                    <span class="dept-tag" style="margin-left:8px;">${dep?.name || ""}</span>
+                  </h4>
+                  <div class="text-faint">${a.date} at ${a.time} — ${a.reason}</div>
+                </div>
+                ${statusBadge(a.status)}
+              </div>
+              ${flowStrip(a.status)}
+              <div class="tag-row" style="margin-top:12px;">
+                ${renderActions(a)}
+              </div>
+            </div>`;
+          }).join("");
+
+          listEl.querySelectorAll("[data-action]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const id = btn.getAttribute("data-id");
+              const action = btn.getAttribute("data-action");
+              const appt = Appointments.byId(id);
+              if (action === "cancel") appt.status = "cancelled";
+              if (action === "confirm") appt.status = "confirmed";
+              if (action === "complete") appt.status = "completed";
+              if (action === "reopen") appt.status = "pending";
+              Appointments.save(appt);
+              if (action !== "cancel" || user.role !== "patient") {
+                Notifications.push(appt.patientId, `Your appointment on ${appt.date} is now ${appt.status}.`);
+              }
+              toast("Appointment updated.");
+              renderPage();
+            });
+          });
+        }
+
+        function renderActions(a) {
+          if (user.role === "patient") {
+            return a.status === "pending" || a.status === "confirmed"
+              ? `<button class="btn btn-danger btn-sm" data-action="cancel" data-id="${a.id}">Cancel</button>` : "";
+          }
+          if (user.role === "doctor") {
+            const btns = [];
+            if (a.status === "pending") btns.push(`<button class="btn btn-primary btn-sm" data-action="confirm" data-id="${a.id}">Confirm</button>`);
+            if (a.status === "confirmed") btns.push(`<button class="btn btn-primary btn-sm" data-action="complete" data-id="${a.id}">Mark completed</button>`);
+            if (a.status !== "cancelled") btns.push(`<button class="btn btn-outline btn-sm" data-action="cancel" data-id="${a.id}">Cancel</button>`);
+            return btns.join("");
+          }
+          // admin
+          const btns = [];
+          if (a.status !== "confirmed" && a.status !== "cancelled") btns.push(`<button class="btn btn-primary btn-sm" data-action="confirm" data-id="${a.id}">Confirm</button>`);
+          if (a.status !== "completed" && a.status !== "cancelled") btns.push(`<button class="btn btn-outline btn-sm" data-action="complete" data-id="${a.id}">Complete</button>`);
+          if (a.status !== "cancelled") btns.push(`<button class="btn btn-danger btn-sm" data-action="cancel" data-id="${a.id}">Cancel</button>`);
+          else btns.push(`<button class="btn btn-outline btn-sm" data-action="reopen" data-id="${a.id}">Reopen</button>`);
+          return btns.join("");
+        }
+      }
+
+      renderPage();
+    })();
+  </script>
+</body>
+</html>

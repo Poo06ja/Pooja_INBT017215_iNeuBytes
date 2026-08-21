@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Departments — MediFlow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app-shell" class="app-shell"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    (async function () {
+      await seedIfEmpty();
+      const user = Auth.requireRole(["patient", "doctor", "admin"]);
+      if (!user) return;
+      renderShell(user, "departments.html", "Departments",
+        user.role === "admin" ? "Create departments and see staffing at a glance." : "Browse clinic departments and doctors.");
+
+      const content = document.getElementById("page-content");
+
+      function render() {
+        const departments = Departments.all();
+        content.innerHTML = `
+          ${user.role === "admin" ? `
+            <div class="flex-between" style="margin-bottom:16px;">
+              <div></div>
+              <button class="btn btn-accent btn-sm" id="addDeptBtn">+ New department</button>
+            </div>` : ""}
+          <div class="grid grid-3" id="deptGrid"></div>
+        `;
+        const grid = document.getElementById("deptGrid");
+        if (!departments.length) {
+          grid.innerHTML = `<div class="empty-state"><div class="glyph">🏥</div>No departments yet.</div>`;
+        } else {
+          grid.innerHTML = departments.map((d) => {
+            const docs = Users.doctors().filter((doc) => doc.departmentId === d.id);
+            return `
+            <div class="card">
+              <div class="flex-between">
+                <h4 style="margin-bottom:4px;">${d.name}</h4>
+                <span class="dept-tag">${docs.length} doctor${docs.length===1?"":"s"}</span>
+              </div>
+              <p class="text-faint">${d.description || "No description yet."}</p>
+              <div class="tag-row">
+                ${docs.slice(0,4).map((doc) => `<span class="dept-tag">${doc.name}</span>`).join("") || `<span class="text-faint">No doctors assigned</span>`}
+              </div>
+              ${user.role === "admin" ? `
+              <div class="tag-row" style="margin-top:14px;">
+                <button class="btn btn-outline btn-sm" data-edit="${d.id}">Edit</button>
+                <button class="btn btn-danger btn-sm" data-del="${d.id}">Delete</button>
+              </div>` : ""}
+            </div>`;
+          }).join("");
+        }
+
+        if (user.role === "admin") {
+          document.getElementById("addDeptBtn").addEventListener("click", () => openDeptModal());
+          grid.querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => openDeptModal(Departments.byId(b.getAttribute("data-edit")))));
+          grid.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", () => {
+            const id = b.getAttribute("data-del");
+            if (Users.doctors().some((doc) => doc.departmentId === id)) {
+              toast("Can't delete — doctors are still assigned to this department.");
+              return;
+            }
+            Departments.remove(id);
+            toast("Department removed.");
+            render();
+          }));
+        }
+      }
+
+      function openDeptModal(dept) {
+        openModal(`
+          <div class="modal-head"><h3 class="mb-0">${dept ? "Edit" : "New"} department</h3><button class="modal-close" id="mClose">&times;</button></div>
+          <form id="deptForm">
+            <div class="field"><label>Name</label><input id="dName" required value="${dept ? dept.name : ""}" /></div>
+            <div class="field"><label>Description</label><textarea id="dDesc" rows="3">${dept ? dept.description || "" : ""}</textarea></div>
+            <button class="btn btn-primary btn-block" type="submit">${dept ? "Save changes" : "Create department"}</button>
+          </form>
+        `);
+        document.getElementById("mClose").addEventListener("click", closeModal);
+        document.getElementById("deptForm").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const rec = dept || { id: uid("dep"), createdAt: Date.now() };
+          rec.name = document.getElementById("dName").value.trim();
+          rec.description = document.getElementById("dDesc").value.trim();
+          Departments.save(rec);
+          closeModal();
+          toast(dept ? "Department updated." : "Department created.");
+          render();
+        });
+      }
+
+      render();
+    })();
+  </script>
+</body>
+</html>

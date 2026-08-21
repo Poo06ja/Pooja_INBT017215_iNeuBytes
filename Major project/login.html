@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Log in — MediFlow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="auth-shell">
+    <div class="auth-side">
+      <div class="brand"><span class="dot"></span>MediFlow</div>
+      <blockquote>"The flow strip meant I never had to call the front desk to ask if my
+        appointment was actually confirmed."</blockquote>
+      <div class="text-faint" style="color:#9FB0C0;">— from a patient user test</div>
+    </div>
+    <div class="auth-form-wrap">
+      <div class="auth-box">
+        <div class="brand" style="color:var(--navy-deep);"><span class="dot"></span>MediFlow</div>
+        <h2>Welcome back</h2>
+        <p>Log in to reach your dashboard.</p>
+
+        <div class="form-error" id="err"></div>
+
+        <form id="loginForm">
+          <div class="field">
+            <label for="email">Email</label>
+            <input type="email" id="email" required placeholder="you@example.com" />
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <input type="password" id="password" required placeholder="••••••••" />
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">Log in</button>
+        </form>
+
+        <p style="margin-top:16px;font-size:.88rem;">No account? <a href="register.html">Register here</a></p>
+
+        <div class="demo-creds">
+          <b>Demo accounts</b> (password shown next to each):<br/>
+          Admin — <code>admin@mediflow.test</code> / <code>Admin@123</code><br/>
+          Doctor — <code>kavya.doctor@mediflow.test</code> / <code>Doctor@123</code><br/>
+          Patient — <code>pooja.patient@mediflow.test</code> / <code>Patient@123</code>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script>
+    (async function () {
+      await seedIfEmpty();
+      const existing = Session.currentUser();
+      if (existing) window.location.href = existing.role + "-dashboard.html";
+    })();
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById("err");
+      errBox.style.display = "none";
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      try {
+        const user = await Auth.login(email, password);
+        window.location.href = user.role + "-dashboard.html";
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.style.display = "block";
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Doctors & Patients — MediFlow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app-shell" class="app-shell"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    (async function () {
+      await seedIfEmpty();
+      const user = Auth.requireRole(["admin"]);
+      if (!user) return;
+      renderShell(user, "users.html", "Doctors & Patients", "Manage clinic staff and registered patients.");
+
+      const content = document.getElementById("page-content");
+      let tab = "doctor";
+
+      function render() {
+        const departments = Departments.all();
+        const list = tab === "doctor" ? Users.doctors() : Users.patients();
+        content.innerHTML = `
+          <div class="flex-between" style="margin-bottom:16px;">
+            <div class="tag-row">
+              <button class="btn ${tab==="doctor"?"btn-primary":"btn-outline"} btn-sm" id="tabDoc">Doctors (${Users.doctors().length})</button>
+              <button class="btn ${tab==="patient"?"btn-primary":"btn-outline"} btn-sm" id="tabPat">Patients (${Users.patients().length})</button>
+            </div>
+            ${tab === "doctor" ? `<button class="btn btn-accent btn-sm" id="addDocBtn">+ Add doctor</button>` : ""}
+          </div>
+          <div class="table-wrap card">
+            <table>
+              <thead><tr><th>Name</th><th>Email</th><th>Phone</th>${tab==="doctor"?"<th>Department</th>":"<th>Appointments</th>"}<th></th></tr></thead>
+              <tbody id="usersBody"></tbody>
+            </table>
+          </div>
+        `;
+        document.getElementById("tabDoc").addEventListener("click", () => { tab = "doctor"; render(); });
+        document.getElementById("tabPat").addEventListener("click", () => { tab = "patient"; render(); });
+        const addBtn = document.getElementById("addDocBtn");
+        if (addBtn) addBtn.addEventListener("click", () => openDoctorModal());
+
+        const body = document.getElementById("usersBody");
+        body.innerHTML = list.length ? list.map((u) => `
+          <tr>
+            <td>${u.name}</td>
+            <td>${u.email}</td>
+            <td>${u.phone || "—"}</td>
+            <td>${tab === "doctor" ? (Departments.byId(u.departmentId)?.name || "Unassigned") : Appointments.forPatient(u.id).length}</td>
+            <td>${tab === "doctor" ? `<button class="btn btn-outline btn-sm" data-edit="${u.id}">Edit</button>` : ""}
+                <button class="btn btn-danger btn-sm" data-del="${u.id}">Remove</button></td>
+          </tr>`).join("") : `<tr><td colspan="5"><div class="empty-state">No ${tab}s yet.</div></td></tr>`;
+
+        body.querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => openDoctorModal(Users.byId(b.getAttribute("data-edit")))));
+        body.querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", () => {
+          const id = b.getAttribute("data-del");
+          if (Appointments.all().some((a) => a.doctorId === id || a.patientId === id)) {
+            toast("Can't remove — this person has appointment history.");
+            return;
+          }
+          Users.remove(id);
+          toast("User removed.");
+          render();
+        }));
+      }
+
+      function openDoctorModal(doc) {
+        const departments = Departments.all();
+        openModal(`
+          <div class="modal-head"><h3 class="mb-0">${doc ? "Edit" : "Add"} doctor</h3><button class="modal-close" id="mClose">&times;</button></div>
+          <form id="docForm">
+            <div class="field"><label>Name</label><input id="uName" required value="${doc ? doc.name : ""}" /></div>
+            <div class="field"><label>Email</label><input type="email" id="uEmail" required value="${doc ? doc.email : ""}" ${doc ? "readonly" : ""} /></div>
+            <div class="field"><label>Phone</label><input id="uPhone" value="${doc ? doc.phone || "" : ""}" /></div>
+            <div class="field"><label>Department</label>
+              <select id="uDept">${departments.map((d) => `<option value="${d.id}" ${doc && doc.departmentId===d.id ? "selected":""}>${d.name}</option>`).join("")}</select>
+            </div>
+            ${!doc ? `<div class="field"><label>Temporary password</label><input type="password" id="uPass" required minlength="6" /></div>` : ""}
+            <button class="btn btn-primary btn-block" type="submit">${doc ? "Save changes" : "Add doctor"}</button>
+          </form>
+        `);
+        document.getElementById("mClose").addEventListener("click", closeModal);
+        document.getElementById("docForm").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          if (doc) {
+            doc.name = document.getElementById("uName").value.trim();
+            doc.phone = document.getElementById("uPhone").value.trim();
+            doc.departmentId = document.getElementById("uDept").value;
+            Users.save(doc);
+            toast("Doctor updated.");
+          } else {
+            try {
+              await Auth.register({
+                name: document.getElementById("uName").value.trim(),
+                email: document.getElementById("uEmail").value.trim(),
+                phone: document.getElementById("uPhone").value.trim(),
+                password: document.getElementById("uPass").value,
+                role: "doctor",
+                departmentId: document.getElementById("uDept").value,
+              });
+              toast("Doctor added.");
+            } catch (err) { toast(err.message); return; }
+          }
+          closeModal();
+          render();
+        });
+      }
+
+      render();
+    })();
+  </script>
+</body>
+</html>

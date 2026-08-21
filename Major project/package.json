@@ -1,0 +1,10 @@
+{
+  "name": "mediflow-clinic-management-system",
+  "version": "1.0.0",
+  "description": "Healthcare / Clinic Management System — iNeuBytes internship major project.",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js"
+  },
+  "license": "MIT"
+}

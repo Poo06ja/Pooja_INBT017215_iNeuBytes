@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Admin Dashboard — MediFlow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app-shell" class="app-shell"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    (async function () {
+      await seedIfEmpty();
+      const user = Auth.requireRole(["admin"]);
+      if (!user) return;
+      renderShell(user, "admin-dashboard.html", "Clinic overview", "Everything happening across MediFlow, at a glance.");
+
+      const appts = Appointments.all();
+      const departments = Departments.all();
+      const doctors = Users.doctors();
+      const patients = Users.patients();
+
+      const content = document.getElementById("page-content");
+      content.innerHTML = `
+        <div class="grid grid-4">
+          <div class="card stat-card"><div class="num">${appts.length}</div><div class="label">Total appointments</div></div>
+          <div class="card stat-card"><div class="num">${doctors.length}</div><div class="label">Doctors</div></div>
+          <div class="card stat-card"><div class="num">${patients.length}</div><div class="label">Patients</div></div>
+          <div class="card stat-card"><div class="num">${departments.length}</div><div class="label">Departments</div></div>
+        </div>
+
+        <div class="grid grid-2" style="margin-top:24px;align-items:start;">
+          <div class="chart-wrap">
+            <div class="flex-between"><h4 class="mb-0">Appointments by department</h4></div>
+            <canvas id="deptChart" width="480" height="240" style="width:100%;height:220px;margin-top:10px;"></canvas>
+          </div>
+          <div class="chart-wrap">
+            <div class="flex-between"><h4 class="mb-0">Status breakdown</h4></div>
+            <canvas id="statusChart" width="480" height="240" style="width:100%;height:220px;margin-top:10px;"></canvas>
+            <div class="legend" id="statusLegend"></div>
+          </div>
+        </div>
+
+        <div class="section-title">
+          <h3>Recent appointments</h3>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-outline btn-sm" id="exportBtn">Export CSV</button>
+            <a href="appointments.html" class="btn btn-outline btn-sm">Manage all</a>
+          </div>
+        </div>
+        <div class="table-wrap card" id="allTable"></div>
+      `;
+
+      // ---- Bar chart: appointments by department ----
+      const deptCounts = departments.map((d) => ({
+        name: d.name,
+        count: appts.filter((a) => a.departmentId === d.id).length,
+      }));
+      drawBarChart(document.getElementById("deptChart"), deptCounts);
+
+      // ---- Donut chart: status breakdown ----
+      const statuses = ["pending", "confirmed", "completed", "cancelled"];
+      const colors = { pending: "#E8734A", confirmed: "#2A9D8F", completed: "#16324F", cancelled: "#8A4B79" };
+      const statusCounts = statuses.map((s) => ({ label: s, count: appts.filter((a) => a.status === s).length, color: colors[s] }));
+      drawDonutChart(document.getElementById("statusChart"), statusCounts);
+      document.getElementById("statusLegend").innerHTML = statusCounts.map((s) =>
+        `<span><i style="background:${s.color}"></i>${s.label} (${s.count})</span>`).join("");
+
+      const recent = appts.slice(-8).reverse();
+      document.getElementById("allTable").innerHTML = recent.length ? `
+        <table>
+          <thead><tr><th>Patient</th><th>Doctor</th><th>Department</th><th>Date</th><th>Status</th></tr></thead>
+          <tbody>
+            ${recent.map((a) => `
+              <tr>
+                <td>${Users.byId(a.patientId)?.name || "—"}</td>
+                <td>${Users.byId(a.doctorId)?.name || "—"}</td>
+                <td>${Departments.byId(a.departmentId)?.name || "—"}</td>
+                <td>${a.date} · ${a.time}</td>
+                <td>${statusBadge(a.status)}</td>
+              </tr>`).join("")}
+          </tbody>
+        </table>` : `<div class="empty-state"><div class="glyph">🗒️</div>No appointments yet.</div>`;
+
+      document.getElementById("exportBtn").addEventListener("click", () => {
+        exportCSV("mediflow-appointments.csv", appts.map((a) => ({
+          patient: Users.byId(a.patientId)?.name || "",
+          doctor: Users.byId(a.doctorId)?.name || "",
+          department: Departments.byId(a.departmentId)?.name || "",
+          date: a.date, time: a.time, status: a.status, reason: a.reason,
+        })));
+        toast("Report exported as CSV.");
+      });
+
+      // ---- tiny canvas chart helpers (no external chart library needed) ----
+      function drawBarChart(canvas, data) {
+        const ctx = canvas.getContext("2d");
+        const w = canvas.width, h = canvas.height, pad = 30;
+        ctx.clearRect(0, 0, w, h);
+        const max = Math.max(1, ...data.map((d) => d.count));
+        const barW = (w - pad * 2) / data.length - 14;
+        data.forEach((d, i) => {
+          const x = pad + i * ((w - pad * 2) / data.length) + 7;
+          const barH = ((h - pad * 2) * d.count) / max;
+          const y = h - pad - barH;
+          ctx.fillStyle = "#2A9D8F";
+          ctx.fillRect(x, y, barW, barH);
+          ctx.fillStyle = "#5B6472";
+          ctx.font = "11px Inter, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(d.name.slice(0, 10), x + barW / 2, h - 10);
+          ctx.fillStyle = "#16324F";
+          ctx.fillText(d.count, x + barW / 2, y - 6);
+        });
+      }
+      function drawDonutChart(canvas, data) {
+        const ctx = canvas.getContext("2d");
+        const w = canvas.width, h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+        const total = Math.max(1, data.reduce((s, d) => s + d.count, 0));
+        const cx = w / 2, cy = h / 2, r = Math.min(w, h) / 2 - 10;
+        let start = -Math.PI / 2;
+        data.forEach((d) => {
+          const slice = (d.count / total) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.arc(cx, cy, r, start, start + slice);
+          ctx.closePath();
+          ctx.fillStyle = d.color;
+          ctx.fill();
+          start += slice;
+        });
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * 0.55, 0, Math.PI * 2);
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fill();
+        ctx.fillStyle = "#16324F";
+        ctx.font = "bold 16px Fraunces, serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(total, cx, cy);
+      }
+    })();
+  </script>
+</body>
+</html>
